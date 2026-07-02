@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InterviewStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id          String   @id @default(cuid())
+  clerkId     String   @unique
+  email       String   @unique
+  name        String?
+  role        Role     @default(USER)
+  resumes     Resume[]
+  interviews  Interview[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Resume {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  fileUrl     String
+  fileName    String
+  parsedText  String?  @db.Text
+  skills      String[] @default([])
+  interviews  Interview[]
+  createdAt   DateTime @default(now())
+}
+
+model Interview {
+  id             String          @id @default(cuid())
+  userId         String
+  user           User            @relation(fields: [userId], references: [id])
+  resumeId       String?
+  resume         Resume?         @relation(fields: [resumeId], references: [id])
+  role           String          // e.g. "Frontend Engineer"
+  level          String          // e.g. "Mid", "Senior"
+  status         InterviewStatus @default(PENDING)
+  questions      Question[]
+  overallScore   Float?
+  strengths      String[]        @default([])
+  weaknesses     String[]        @default([])
+  roadmap        Json?           // personalized learning roadmap
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime        @default(now())
+}
+
+model Question {
+  id           String   @id @default(cuid())
+  interviewId  String
+  interview    Interview @relation(fields: [interviewId], references: [id])
+  order        Int
+  prompt       String   @db.Text
+  answerText   String?  @db.Text   // transcribed answer
+  audioUrl     String?
+  score        Float?
+  feedback     String?  @db.Text
+  createdAt    DateTime @default(now())
+}
